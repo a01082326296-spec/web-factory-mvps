@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>설치 없는 브라우저 이미지 용량 줄이기·변환기 (JPG·WebP·PNG) | 서안</title>
+<meta name="description" content="이미지를 끌어다 놓으면 서버 업로드 없이 브라우저 Canvas API만으로 JPG·WebP·PNG로 압축·변환합니다. 원본과 압축 후 용량·절감률 비교, 미리보기, 개별 다운로드. 100% 로컬 처리.">
+<meta name="robots" content="index,follow">
+<style>
+  :root{
+    --bg:#f3f2fb;
+    --card:#ffffff;
+    --ink:#14122b;
+    --muted:#5b5a73;
+    --line:#e4e2f1;
+    --line-strong:#cbc8df;
+    --brand:#4338ca;
+    --brand-deep:#2c2589;
+    --navy:#0d0b2b;
+    --good:#047857;
+    --warn:#b45309;
+    --warn-bg:#fff7e6;
+    --warn-line:#fcd9a0;
+    --danger:#b91c1c;
+    --danger-bg:#fef2f2;
+    --danger-line:#fecaca;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(20,18,43,.07);
+    --shadow-sm:0 2px 8px rgba(20,18,43,.06);
+  }
+  *,*::before,*::after{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","맑은 고딕",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;
+    word-break:keep-all;overflow-wrap:anywhere;
+  }
+  .wrap{width:100%;max-width:1240px;margin:0 auto;padding:0 16px;}
+
+  /* ---------- Header ---------- */
+  .hero{
+    background:
+      radial-gradient(900px 380px at 88% -10%, rgba(129,140,248,.36), transparent 60%),
+      radial-gradient(600px 300px at 0% 110%, rgba(45,212,191,.22), transparent 60%),
+      linear-gradient(135deg,#0b0a24 0%,#26216f 55%,#4338ca 100%);
+    color:#fff;padding:28px 0 30px;
+  }
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:6px 12px;
+    font-size:13px;font-weight:700;letter-spacing:.02em;color:#e0e7ff;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:999px;
+  }
+  .kicker::before{content:"";width:7px;height:7px;border-radius:50%;background:#34d399;}
+  .hero h1{margin:0 0 10px;font-size:clamp(26px,5.2vw,40px);line-height:1.22;letter-spacing:-.02em;font-weight:800;}
+  .hero h1 em{font-style:normal;color:#a5b4fc;}
+  .hero .lead{margin:0 0 16px;max-width:680px;font-size:clamp(14.5px,1.8vw,17px);color:#e0e3fb;line-height:1.65;}
+  .hero .lead strong{color:#fff;font-weight:700;}
+  .hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;}
+  .hero-tags li{
+    font-size:12.5px;font-weight:600;color:#e6e9ff;padding:6px 11px;border-radius:999px;
+    background:rgba(10,8,40,.4);border:1px solid rgba(255,255,255,.16);
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding-top:18px;padding-bottom:28px;}
+  .col-inputs,.col-results{display:flex;flex-direction:column;gap:14px;min-width:0;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;min-width:0;}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+  .card-head h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em;}
+  .step{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:8px;border-radius:8px;background:#eceaff;color:var(--brand);font-size:13px;font-weight:800;vertical-align:2px;}
+  .opt{font-size:12px;font-weight:700;color:var(--muted);background:#f1f0f9;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:2px;}
+
+  .field{margin-top:16px;}
+  .field:first-of-type{margin-top:0;}
+  .field label,.field .flabel{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:700;color:#1e1b3a;margin-bottom:6px;}
+  .field-note{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5;}
+  .field-foot{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;}
+
+  /* ---------- Drop zone ---------- */
+  .drop{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    width:100%;min-height:200px;padding:20px 14px;text-align:center;
+    border:2px dashed #b9b4e8;border-radius:16px;background:#f8f7ff;
+    cursor:pointer;transition:border-color .15s, background .15s, box-shadow .15s;
+  }
+  .drop:hover{border-color:var(--brand);background:#f2f0ff;}
+  .drop.over{border-color:var(--brand);background:#e9e6ff;box-shadow:0 0 0 4px rgba(67,56,202,.14);}
+  .drop:focus-visible{outline:3px solid rgba(67,56,202,.4);outline-offset:2px;}
+  .drop-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#eceaff;color:var(--brand);margin-bottom:2px;}
+  .drop-icon svg{display:block;width:28px;height:28px;}
+  .drop-title{margin:0;font-size:16px;font-weight:800;color:#1e1b3a;}
+  .drop-sub{margin:0 0 6px;font-size:13px;color:var(--muted);}
+  .drop-btn{pointer-events:none;} /* 클릭은 드롭존 전체가 받는다 */
+  .btn{
+    min-height:52px;padding:0 20px;border-radius:13px;border:none;cursor:pointer;
+    font-size:15.5px;font-weight:800;font-family:inherit;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(67,56,202,.28);}
+
+  .local-box{
+    margin-top:12px;padding:12px 13px;border-radius:12px;
+    background:#e9fbf5;border:1px solid #b3e8d4;color:#075e4c;
+    font-size:13.5px;font-weight:600;line-height:1.55;
+  }
+  .local-box b{font-weight:800;color:#04463a;}
+  .hint{margin:10px 0 0;font-size:12.5px;color:var(--muted);line-height:1.55;}
+
+  /* ---------- Segmented / chips / range ---------- */
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#f0eff9;border:1px solid var(--line);padding:4px;border-radius:13px;}
+  .seg-btn{
+    min-height:48px;padding:0 8px;border:none;border-radius:9px;background:transparent;
+    font-size:14.5px;font-weight:800;color:#4b4a66;cursor:pointer;font-family:inherit;
+    transition:background .12s, color .12s, box-shadow .12s;
+  }
+  .seg-btn:hover{color:var(--brand);}
+  .seg-btn:focus-visible{outline:3px solid rgba(67,56,202,.35);outline-offset:2px;}
+  .seg-btn[aria-pressed="true"]{background:#fff;color:var(--brand);box-shadow:0 1px 5px rgba(20,18,43,.14);}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .chip{
+    min-height:48px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line-strong);
+    background:#fff;color:#3a3856;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;
+    transition:all .12s;
+  }
+  .chip:hover{border-color:var(--brand);color:var(--brand);}
+  .chip:focus-visible{outline:3px solid rgba(67,56,202,.35);outline-offset:2px;}
+  .chip[aria-pressed="true"]{background:#eceaff;border-color:var(--brand);color:var(--brand);}
+
+  .range{width:100%;height:48px;margin:0;accent-color:var(--brand);cursor:pointer;}
+  .range:focus-visible{outline:3px solid rgba(67,56,202,.35);outline-offset:2px;border-radius:8px;}
+  .range:disabled{opacity:.4;cursor:not-allowed;}
+  .pct-out{font-size:15px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums;min-width:54px;text-align:right;}
+
+  .badge{display:inline-flex;align-items:center;font-size:13px;font-weight:800;padding:6px 11px;border-radius:999px;background:#f1f0f9;color:#55536e;border:1px solid var(--line);white-space:nowrap;}
+  .badge.on{background:#e6f6ef;color:#047857;border-color:#b9e6d2;}
+  .badge.hi{background:#eceaff;color:#4338ca;border-color:#c9c4f5;}
+  .badge.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
+
+  .link-btn{
+    min-height:48px;padding:0 10px;border:none;background:none;color:var(--brand);
+    font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;
+    text-decoration:underline;text-underline-offset:3px;border-radius:8px;
+  }
+  .link-btn:focus-visible{outline:3px solid rgba(67,56,202,.35);outline-offset:2px;}
+  .link-btn[hidden]{display:none;}
+
+  /* ---------- Results ---------- */
+  .result-card{border-top:4px solid var(--brand);}
+  .status-line{
+    margin:0 0 12px;padding:10px 12px;background:#f1f0ff;border:1px solid #d6d3fb;border-radius:12px;
+    font-size:13.5px;font-weight:700;color:#2c2589;line-height:1.5;
+  }
+  .status-line.idle{background:#f8f7fc;border-color:var(--line);color:var(--muted);font-weight:600;}
+  .metric-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+  .metric{padding:14px;border-radius:14px;background:#f8f7fc;border:1px solid var(--line);min-width:0;}
+  .metric.accent{background:linear-gradient(135deg,#efeeff 0%,#e9fbf5 100%);border-color:#cdc8f7;}
+  .metric-label{display:block;font-size:12.5px;font-weight:700;color:#4d4b68;line-height:1.4;}
+  .metric-value{display:block;margin-top:4px;font-size:clamp(23px,5.4vw,31px);line-height:1.15;font-weight:800;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .metric.accent .metric-value{color:var(--brand-deep);}
+  .metric-sub{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);line-height:1.45;}
+
+  .save-banner{margin-top:12px;padding:12px 14px;border-radius:14px;background:#f8f7fc;border:1px solid var(--line);}
+  .save-banner[hidden]{display:none;}
+  .save-bar{height:12px;border-radius:999px;background:#e6e4f4;overflow:hidden;}
+  .save-bar > span{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#34d399,#047857);transition:width .25s ease;}
+  .save-text{margin:8px 0 0;font-size:13.5px;font-weight:700;color:#1e1b3a;line-height:1.5;}
+  .save-text b{font-size:16px;color:#047857;font-variant-numeric:tabular-nums;}
+
+  /* ---------- File list ---------- */
+  .list-actions{display:flex;gap:4px;flex-wrap:wrap;}
+  .file-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}
+  .file-item{
+    display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 12px;align-items:center;
+    padding:12px;border:1px solid var(--line);border-radius:14px;background:#f8f7fc;min-width:0;
+  }
+  .file-item.error{background:var(--danger-bg);border-color:var(--danger-line);}
+  .file-item.working{background:#f4f3fb;}
+  .file-thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#e6e4f4;border:1px solid var(--line);display:block;}
+  .thumb-ph{width:64px;height:64px;border-radius:10px;background:#e6e4f4;color:#4b4a66;display:grid;place-items:center;font-size:12px;font-weight:800;text-align:center;line-height:1.2;padding:4px;}
+  .file-item.error .thumb-ph{background:#fee2e2;color:#b91c1c;}
+  .file-info{min-width:0;}
+  .file-name{margin:0;font-size:14.5px;font-weight:800;color:#1e1b3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .file-meta{margin:2px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45;}
+  .file-meta.error-text{color:#991b1b;font-weight:600;}
+  .file-sizes{margin:5px 0 0;font-size:13px;color:#3a3856;font-weight:600;font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .file-sizes b{font-weight:800;color:var(--ink);}
+  .pill{display:inline-flex;align-items:center;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e6f6ef;color:#047857;border:1px solid #b9e6d2;white-space:nowrap;}
+  .pill.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
+  .file-actions{grid-column:1 / -1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+  .dl-btn{
+    min-height:48px;padding:0 18px;border-radius:12px;background:var(--brand);color:#fff;
+    font-size:13.5px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(67,56,202,.24);
+  }
+  .dl-btn:focus-visible{outline:3px solid rgba(67,56,202,.4);outline-offset:2px;}
+  .ghost-btn{
+    min-height:48px;padding:0 16px;border-radius:12px;background:#fff;color:#3a3856;
+    border:1.5px solid var(--line-strong);font-size:13.5px;font-weight:800;cursor:pointer;font-family:inherit;
+  }
+  .ghost-btn:focus-visible{outline:3px solid rgba(67,56,202,.35);outline-offset:2px;}
+  .empty{margin:0;padding:18px 8px;text-align:center;font-size:13.5px;color:var(--muted);line-height:1.6;}
+  .empty[hidden]{display:none;}
+
+  /* ---------- Notes / footer ---------- */
+  details.source{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:0;overflow:hidden;}
+  details.source summary{
+    list-style:none;cursor:pointer;padding:15px 16px;font-size:14.5px;font-weight:800;color:#1e1b3a;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;
+  }
+  details.source summary::-webkit-details-marker{display:none;}
+  details.source summary::after{content:"+";font-size:20px;font-weight:700;color:var(--brand);}
+  details.source[open] summary::after{content:"–";}
+  details.source summary:focus-visible{outline:3px solid rgba(67,56,202,.35);outline-offset:-3px;}
+  .source-body{padding:0 16px 16px;font-size:13px;color:#4d4b68;line-height:1.65;}
+  .source-body h3{margin:12px 0 4px;font-size:13.5px;font-weight:800;color:#1e1b3a;}
+  .source-body ul{margin:0;padding-left:17px;}
+  .source-body li + li{margin-top:4px;}
+  .source-body p{margin:6px 0 0;}
+
+  .foot{margin-top:6px;padding:4px 4px 10px;font-size:12px;color:#7b7a93;line-height:1.65;}
+  .foot b{color:#4d4b68;}
+
+  /* ---------- Toast ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:32px;transform:translate(-50%,14px);max-width:calc(100vw - 32px);
+    background:#14122b;color:#fff;font-size:14px;font-weight:700;padding:12px 18px;border-radius:999px;
+    box-shadow:0 10px 24px rgba(20,18,43,.32);opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:60;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0);}
+
+  /* ---------- Responsive ---------- */
+  @media (min-width:560px){
+    .file-item{grid-template-columns:64px minmax(0,1fr) auto;}
+    .file-actions{grid-column:auto;align-self:center;}
+    .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  }
+  @media (min-width:600px){
+    .wrap{padding:0 24px;}
+    .card{padding:22px 22px;}
+  }
+  @media (min-width:960px){
+    .hero{padding:40px 0 38px;}
+    .layout{grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);gap:22px;padding-top:26px;align-items:start;}
+    .card{padding:24px;}
+  }
+  @media (max-width:359px){
+    .wrap{padding:0 12px;}
+    .card{padding:14px 12px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;scroll-behavior:auto !important;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">서안 · 브라우저 이미지 압축 도구</p>
+    <h1>설치 없이, 브라우저에서<br><em>이미지 용량 줄이기·변환</em></h1>
+    <p class="lead">사진을 끌어다 놓으면 <strong>서버 업로드 없이</strong> 이 브라우저 안에서만 <strong>JPG · WebP · PNG</strong>로 압축·변환합니다. 원본과 압축 후 용량을 나란히 비교하고 바로 저장하세요.</p>
+    <ul class="hero-tags">
+      <li>서버 업로드 0% · 100% 로컬 처리</li>
+      <li>여러 장 한 번에</li>
+      <li>무료 · 설치 없음</li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap layout">
+
+  <!-- ================= 입력 ================= -->
+  <section class="col-inputs" aria-label="이미지 선택과 설정">
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step">1</span>이미지 선택</h2>
+        <span class="badge" id="fileBadge">0장</span>
+      </div>
+
+      <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="이미지 파일 선택 또는 여기로 끌어다 놓기">
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M21 16l-5-5-8 8"></path></svg>
+        </span>
+        <p class="drop-title">여기로 사진을 끌어다 놓거나</p>
+        <p class="drop-sub">탭해서 파일 선택 (여러 장 동시 선택 가능)</p>
+        <button type="button" class="btn btn-primary drop-btn" id="pickBtn" tabindex="-1">이미지 선택</button>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      </div>
+
+      <p class="hint">JPG · PNG · WebP · GIF(첫 프레임) · BMP · AVIF 등 브라우저가 읽을 수 있는 형식 지원. HEIC·HEIF·TIFF 등 브라우저가 디코딩하지 못하는 형식은 오류로 표시됩니다.</p>
+
+      <div class="local-box"><b>업로드 없음</b> — 이미지는 어디에도 전송·저장되지 않습니다. 모든 변환은 이 브라우저의 Canvas API에서만 처리되고, 새로고침하면 목록이 사라집니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step">2</span>변환 설정</h2>
+        <button type="button" class="link-btn" id="resetSettingsBtn">기본값으로</button>
+      </div>
+
+      <div class="field">
+        <span class="flabel" id="fmtLabel">출력 포맷</span>
+        <div class="seg" role="group" aria-labelledby="fmtLabel">
+          <button type="button" class="seg-btn" data-format="image/jpeg" aria-pressed="true">JPG</button>
+          <button type="button" class="seg-btn" data-format="image/webp" aria-pressed="false">WebP</button>
+          <button type="button" class="seg-btn" data-format="image/png" aria-pressed="false">PNG</button>
+        </div>
+        <p class="field-note" id="formatNote">JPG — 사진에 가장 호환성이 좋고 용량이 크게 줄어듭니다. 투명 배경은 흰색으로 채워집니다.</p>
+      </div>
+
+      <div class="field">
+        <label for="quality">품질 <span class="pct-out" id="qualityOut">80%</span></label>
+        <input type="range" class="range" id="quality" min="10" max="95" step="5" value="80" aria-label="출력 품질 (10~95%)">
+        <div class="field-foot"><span>낮을수록 용량↓ · 화질↓</span><span>높을수록 화질↑ · 용량↑</span></div>
+        <p class="field-note" id="qualityNote">JPG·WebP에 적용됩니다.</p>
+      </div>
+
+      <div class="field">
+        <span class="flabel" id="maxWLabel">최대 가로폭</span>
+        <div class="chips" role="group" aria-labelledby="maxWLabel">
+          <button type="button" class="chip" data-maxw="orig" aria-pressed="true">원본 유지</button>
+          <button type="button" class="chip" data-maxw="1920" aria-pressed="false">1920px</button>
+          <button type="button" class="chip" data-maxw="1280" aria-pressed="false">1280px</button>
+          <button type="button" class="chip" data-maxw="800" aria-pressed="false">800px</button>
+          <button type="button" class="chip" data-maxw="480" aria-pressed="false">480px</button>
+        </div>
+        <p class="field-note">지정 폭보다 큰 이미지만 비율을 유지해 줄입니다. 원본보다 확대하지 않으며, 세로 사진도 가로폭 기준으로 계산합니다.</p>
+      </div>
+    </div>
+
+    <details class="source">
+      <summary>처리 방식 · 지원 형식 · 주의사항 보기</summary>
+      <div class="source-body">
+        <h3>어떻게 처리되나요?</h3>
+        <ul>
+          <li>파일을 <b>이 브라우저 안에서만</b> 읽어 Canvas에 그리고, 브라우저의 이미지 인코더로 다시 저장합니다. 서버·클라우드·외부 API로 보내는 데이터가 0바이트입니다.</li>
+          <li>브라우저 개발자도구의 네트워크 탭을 열어 두어도 이미지가 전송되는 요청은 없습니다. 새로고침하면 목록과 변환 결과가 모두 사라집니다(원본 파일은 건드리지 않습니다).</li>
+        </ul>
+        <h3>포맷별 특징</h3>
+        <ul>
+          <li><b>JPG</b> — 손실 압축, 품질 슬라이더 적용. 호환성이 가장 넓고 사진 용량이 크게 줄어듭니다. 투명 배경은 흰색으로 채워집니다.</li>
+          <li><b>WebP</b> — 손실 압축, 품질 슬라이더 적용. JPG보다 더 작아지는 경우가 많습니다. 브라우저가 WebP 인코딩을 지원하지 않으면 오류로 표시됩니다.</li>
+          <li><b>PNG</b> — 무손실 압축이라 품질 슬라이더가 적용되지 않습니다. 사진을 PNG로 바꾸면 원본보다 용량이 커질 수 있으니 사진은 JPG·WebP를 권장합니다.</li>
+          <li><b>GIF</b> — 첫 프레임만 정지 이미지로 변환됩니다(움직이는 GIF는 애니메이션이 사라짐).</li>
+        </ul>
+        <h3>알아두세요</h3>
+        <ul>
+          <li>용량 절감률은 원본 대비 <b>브라우저 인코더</b>의 출력 크기 기준입니다. 같은 품질 값이라도 Chrome·Safari·Firefox마다 결과 용량과 화질이 조금씩 다릅니다.</li>
+          <li>EXIF 방향 정보는 브라우저가 읽을 때 자동 반영하지만, 그 밖의 EXIF 메타데이터(촬영 위치·기기 정보 등)는 Canvas를 거치며 제거됩니다.</li>
+          <li>세로 사진의 세로 길이는 가로폭 설정에 맞춰 비율대로 줄어듭니다. 원본보다 큰 폭을 선택해도 확대하지 않습니다.</li>
+          <li>아주 큰 이미지(수천만 화소)를 여러 장 한 번에 넣으면 기기 메모리에 따라 처리가 느려질 수 있습니다.</li>
+        </ul>
+        <h3>면책</h3>
+        <p>이 도구는 <b>참고용</b> 무료 유틸리티이며, 변환 결과의 화질·용량·호환성은 브라우저와 기기에 따라 달라질 수 있습니다. 중요한 원본 파일은 삭제하지 말고 백업한 뒤 사용하세요. 기준일 2026-12-28.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= 결과 ================= -->
+  <section class="col-results" aria-label="변환 결과" id="resultCard">
+
+    <div class="card result-card">
+      <div class="card-head">
+        <h2>변환 결과</h2>
+        <span class="badge" id="summaryBadge">0장</span>
+      </div>
+
+      <p class="status-line idle" id="statusLine" aria-live="polite">이미지를 추가하면 이곳에 원본과 압축 후 용량·절감률이 표시됩니다.</p>
+
+      <div class="metric-grid">
+        <div class="metric">
+          <span class="metric-label">원본 합계</span>
+          <strong class="metric-value" id="sumOrig">—</strong>
+          <span class="metric-sub" id="sumOrigSub">변환된 이미지 없음</span>
+        </div>
+        <div class="metric accent">
+          <span class="metric-label">압축 후 합계</span>
+          <strong class="metric-value" id="sumOut">—</strong>
+          <span class="metric-sub" id="sumOutSub">변환된 이미지 없음</span>
+        </div>
+      </div>
+
+      <div class="save-banner" id="saveBanner" hidden>
+        <div class="save-bar"><span id="saveFill"></span></div>
+        <p class="save-text" id="saveText"><b id="savePct">—</b> 절감 · <span id="saveAmt">—</span> 줄었습니다</p>
+      </div>
+    </div>
+
+    <div class="card file-list-card">
+      <div class="card-head">
+        <h2>파일 목록</h2>
+        <div class="list-actions">
+          <button type="button" class="link-btn" id="downloadAllBtn" hidden>모두 저장</button>
+          <button type="button" class="link-btn" id="clearBtn" hidden>목록 비우기</button>
+        </div>
+      </div>
+      <ul class="file-list" id="fileList" aria-live="polite"></ul>
+      <p class="empty" id="emptyState">아직 변환한 이미지가 없습니다. 왼쪽에서 이미지를 선택하거나 이 영역에 끌어다 놓으세요.</p>
+    </div>
+
+    <p class="foot"><b>서안</b> · 브라우저 로컬 처리 이미지 압축 도구 · 기준일 2026-12-28 · 서버 전송 0 · 이미지는 이 기기 밖으로 나가지 않습니다.</p>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'seoan_image_shrink_v1';
+  var DEFAULT_SETTINGS = { format: 'image/jpeg', quality: 80, maxW: 'orig' };
+  var FORMATS = {
+    'image/jpeg': { label: 'JPG', ext: 'jpg', note: 'JPG — 사진에 가장 호환성이 좋고 용량이 크게 줄어듭니다. 투명 배경은 흰색으로 채워집니다.' },
+    'image/webp': { label: 'WebP', ext: 'webp', note: 'WebP — JPG보다 더 작아지는 경우가 많은 최신 포맷입니다. 품질 슬라이더가 적용됩니다.' },
+    'image/png':  { label: 'PNG',  ext: 'png',  note: 'PNG — 무손실 압축이라 품질 슬라이더가 적용되지 않습니다. 사진은 용량이 커질 수 있어 JPG·WebP를 권장합니다.' }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var settings = { format: DEFAULT_SETTINGS.format, quality: DEFAULT_SETTINGS.quality, maxW: DEFAULT_SETTINGS.maxW };
+  var entries = [];
+  var uid = 0;
+  var runToken = 0;
+  var chain = Promise.resolve();
+  var debounceTimer = null;
+
+  /* ---------- 포맷 도우미 ---------- */
+  function fmtBytes(n) {
+    if (n === null || n === undefined || !isFinite(n)) return '—';
+    if (n < 1024) return Math.round(n) + ' B';
+    if (n < 1048576) {
+      var kb = n / 1024;
+      return (kb >= 100 ? Math.round(kb) : Math.round(kb * 10) / 10) + ' KB';
+    }
+    var mb = n / 1048576;
+    return mb.toFixed(mb >= 100 ? 0 : 1) + ' MB';
+  }
+  function fmtLabel(mime) {
+    return (FORMATS[mime] && FORMATS[mime].label) || '이미지';
+  }
+  function fmtDim(w, h) { return w + '×' + h; }
+  function pctSaved(orig, out) {
+    if (!orig) return 0;
+    return (orig - out) / orig * 100;
+  }
+  function fmtPct(p) {
+    if (!isFinite(p)) return '—';
+    var abs = Math.abs(p);
+    return (p >= 0 ? '−' : '+') + abs.toFixed(abs >= 10 ? 0 : 1) + '%';
+  }
+
+  /* ---------- 설정 저장 ---------- */
+  function loadSettings() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object') return false;
+      if (FORMATS[obj.format]) settings.format = obj.format;
+      var q = Number(obj.quality);
+      if (isFinite(q)) settings.quality = Math.max(10, Math.min(95, Math.round(q / 5) * 5));
+      if (obj.maxW === 'orig' || ['1920', '1280', '800', '480'].indexOf(String(obj.maxW)) >= 0) settings.maxW = String(obj.maxW);
+      return true;
+    } catch (e) { return false; }
+  }
+  function saveSettings() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+
+  function syncSettingsUI() {
+    document.querySelectorAll('.seg-btn[data-format]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-format') === settings.format));
+    });
+    document.querySelectorAll('.chip[data-maxw]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-maxw') === settings.maxW));
+    });
+    $('quality').value = String(settings.quality);
+    $('qualityOut').textContent = settings.quality + '%';
+    var isPng = settings.format === 'image/png';
+    $('quality').disabled = isPng;
+    $('qualityNote').textContent = isPng
+      ? 'PNG는 무손실 압축이라 품질 슬라이더가 적용되지 않습니다.'
+      : fmtLabel(settings.format) + ' 품질 ' + settings.quality + '%로 저장됩니다.';
+    $('formatNote').textContent = FORMATS[settings.format].note;
+  }
+
+  /* ---------- 이미지 변환 (100% 로컬 · Canvas API) ---------- */
+  function canvasToBlob(canvas, mime, quality) {
+    return new Promise(function (resolve) {
+      if (canvas.toBlob) {
+        canvas.toBlob(function (blob) { resolve(blob); }, mime, quality);
+        return;
+      }
+      try {
+        var dataUrl = canvas.toDataURL(mime, quality);
+        var parts = dataUrl.split(',');
+        var bin = atob(parts[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        resolve(new Blob([arr], { type: mime }));
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function processOne(file) {
+    return new Promise(function (resolve, reject) {
+      var type = String(file.type || '').toLowerCase();
+      if (type && type.indexOf('image/') !== 0) {
+        reject(new Error('이미지 파일이 아닙니다. JPG·PNG·WebP 등 이미지 파일을 선택해 주세요.'));
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var nw = img.naturalWidth, nh = img.naturalHeight;
+          if (!nw || !nh) {
+            URL.revokeObjectURL(url);
+            reject(new Error('이미지 크기를 읽을 수 없습니다.'));
+            return;
+          }
+          var mime = settings.format;
+          var scale = 1;
+          if (settings.maxW !== 'orig') {
+            var mw = Number(settings.maxW);
+            if (mw > 0 && nw > mw) scale = mw / nw;
+          }
+          var outW = Math.max(1, Math.round(nw * scale));
+          var outH = Math.max(1, Math.round(nh * scale));
+
+          var canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          var ctx = canvas.getContext('2d');
+          if (!ctx) {
+            URL.revokeObjectURL(url);
+            reject(new Error('이 브라우저에서는 Canvas를 사용할 수 없습니다.'));
+            return;
+          }
+          if (mime === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, outW, outH);
+          }
+          ctx.imageSmoothingEnabled = true;
+          if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, outW, outH);
+          URL.revokeObjectURL(url);
+
+          var quality = mime === 'image/png' ? undefined : Math.max(0.1, Math.min(0.95, settings.quality / 100));
+          canvasToBlob(canvas, mime, quality).then(function (blob) {
+            if (!blob) {
+              reject(new Error('이 브라우저에서 이 형식으로 변환하지 못했습니다. 다른 포맷을 선택해 주세요.'));
+              return;
+            }
+            if (blob.type !== mime) {
+              reject(new Error('이 브라우저는 ' + fmtLabel(mime) + ' 출력을 지원하지 않습니다. 다른 포맷을 선택해 주세요.'));
+              return;
+            }
+            resolve({
+              origSize: file.size, origW: nw, origH: nh,
+              outSize: blob.size, outW: outW, outH: outH, outType: blob.type, blob: blob
+            });
+          });
+        } catch (err) {
+          try { URL.revokeObjectURL(url); } catch (e) {}
+          reject(new Error('변환 중 오류가 발생했습니다. 다른 이미지로 다시 시도해 주세요.'));
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('이 브라우저에서 읽을 수 없는 이미지 형식입니다. HEIC·HEIF·TIFF 등은 기기에서 JPG로 변환한 뒤 다시 시도해 주세요.'));
+      };
+      img.src = url;
+    });
+  }
+
+  function resetEntry(e) {
+    if (e.outUrl) {
+      try { URL.revokeObjectURL(e.outUrl); } catch (err) {}
+    }
+    e.outUrl = null; e.outBlob = null; e.outSize = null; e.outType = '';
+    e.outW = null; e.outH = null; e.origSize = null; e.origW = null; e.origH = null;
+    e.error = '';
+  }
+
+  function scheduleProcess() {
+    runToken++;
+    var token = runToken;
+    entries.forEach(function (e) {
+      if (e.status !== 'pending') resetEntry(e);
+      e.status = 'pending';
+    });
+    renderAll();
+    chain = chain.then(function () { return processQueue(token); }).catch(function () {});
+  }
+
+  function scheduleProcessDebounced() {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function () { debounceTimer = null; scheduleProcess(); }, 140);
+  }
+
+  function processQueue(token) {
+    var i = 0;
+    function step() {
+      if (token !== runToken) return Promise.resolve();
+      while (i < entries.length && entries[i].status !== 'pending') i++;
+      if (i >= entries.length) { renderAll(); return Promise.resolve(); }
+      var entry = entries[i];
+      i++;
+      entry.status = 'working';
+      renderAll();
+      return processOne(entry.file).then(function (res) {
+        if (token !== runToken) return;
+        entry.origSize = res.origSize; entry.origW = res.origW; entry.origH = res.origH;
+        entry.outSize = res.outSize; entry.outW = res.outW; entry.outH = res.outH; entry.outType = res.outType;
+        entry.outBlob = res.blob;
+        entry.outUrl = URL.createObjectURL(res.blob);
+        entry.status = 'done';
+        entry.error = '';
+        renderAll();
+        return step();
+      }, function (err) {
+        if (token !== runToken) return;
+        entry.status = 'error';
+        entry.error = (err && err.message) ? err.message : '변환하지 못했습니다.';
+        renderAll();
+        return step();
+      });
+    }
+    return step();
+  }
+
+  /* ---------- 파일 추가·제거 ---------- */
+  function addFiles(fileList) {
+    var list = Array.prototype.slice.call(fileList || []);
+    if (!list.length) return;
+    list.forEach(function (file) {
+      uid++;
+      entries.push({ id: 'f' + uid, file: file, name: file.name || ('image_' + uid), status: 'pending', error: '' });
+    });
+    scheduleProcess();
+  }
+
+  function removeEntry(id) {
+    var idx = -1;
+    for (var i = 0; i < entries.length; i++) { if (entries[i].id === id) { idx = i; break; } }
+    if (idx < 0) return;
+    resetEntry(entries[idx]);
+    entries.splice(idx, 1);
+    renderAll();
+  }
+
+  function clearAll() {
+    runToken++;
+    entries.forEach(resetEntry);
+    entries = [];
+    renderAll();
+    showToast('목록을 비웠습니다');
+  }
+
+  /* ---------- 다운로드 ---------- */
+  function downloadName(entry) {
+    var base = String(entry.name).replace(/\.[^.]+$/, '');
+    base = base.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60) || 'image';
+    var ext = (FORMATS[entry.outType] && FORMATS[entry.outType].ext) || 'jpg';
+    return base + '_compressed.' + ext;
+  }
+
+  function triggerDownload(entry) {
+    if (entry.status !== 'done' || !entry.outUrl) return;
+    var a = document.createElement('a');
+    a.href = entry.outUrl;
+    a.download = downloadName(entry);
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  /* ---------- 렌더 ---------- */
+  function renderAll() {
+    renderList();
+    renderSummary();
+  }
+
+  function renderList() {
+    var ul = $('fileList');
+    while (ul.firstChild) ul.removeChild(ul.firstChild);
+
+    entries.forEach(function (e) {
+      var li = document.createElement('li');
+      li.className = 'file-item' + (e.status === 'error' ? ' error' : '') + (e.status === 'working' || e.status === 'pending' ? ' working' : '');
+      li.setAttribute('data-id', e.id);
+      li.setAttribute('data-status', e.status);
+      li.setAttribute('data-name', e.name);
+      if (e.status === 'done') {
+        li.setAttribute('data-orig-size', String(e.origSize));
+        li.setAttribute('data-out-size', String(e.outSize));
+        li.setAttribute('data-out-type', e.outType);
+        li.setAttribute('data-orig-w', String(e.origW));
+        li.setAttribute('data-orig-h', String(e.origH));
+        li.setAttribute('data-out-w', String(e.outW));
+        li.setAttribute('data-out-h', String(e.outH));
+      }
+      if (e.status === 'error') li.setAttribute('data-error', e.error);
+
+      if (e.status === 'done') {
+        var img = document.createElement('img');
+        img.className = 'file-thumb';
+        img.src = e.outUrl;
+        img.alt = e.name + ' 변환 미리보기';
+        img.loading = 'lazy';
+        li.appendChild(img);
+      } else {
+        var ph = document.createElement('div');
+        ph.className = 'thumb-ph';
+        ph.setAttribute('aria-hidden', 'true');
+        ph.textContent = e.status === 'error' ? '!' : '…';
+        li.appendChild(ph);
+      }
+
+      var info = document.createElement('div');
+      info.className = 'file-info';
+      var nm = document.createElement('p');
+      nm.className = 'file-name';
+      nm.textContent = e.name;
+      nm.title = e.name;
+      info.appendChild(nm);
+
+      var meta = document.createElement('p');
+      meta.className = 'file-meta';
+      if (e.status === 'done') {
+        meta.textContent = fmtDim(e.origW, e.origH) + ' · ' + fmtBytes(e.origSize) + '  →  ' + fmtDim(e.outW, e.outH) + ' · ' + fmtLabel(e.outType);
+      } else if (e.status === 'error') {
+        meta.className = 'file-meta error-text';
+        meta.textContent = e.error;
+      } else if (e.status === 'working') {
+        meta.textContent = '변환 중… (' + fmtLabel(settings.format) + (settings.format === 'image/png' ? '' : ' · 품질 ' + settings.quality + '%') + (settings.maxW === 'orig' ? '' : ' · 최대 ' + settings.maxW + 'px') + ')';
+      } else {
+        meta.textContent = '대기 중…';
+      }
+      info.appendChild(meta);
+
+      if (e.status === 'done') {
+        var sizes = document.createElement('p');
+        sizes.className = 'file-sizes';
+        var b1 = document.createElement('b');
+        b1.textContent = fmtBytes(e.origSize);
+        sizes.appendChild(b1);
+        sizes.appendChild(document.createTextNode('→'));
+        var b2 = document.createElement('b');
+        b2.className = 'out-size';
+        b2.textContent = fmtBytes(e.outSize);
+        sizes.appendChild(b2);
+        var pill = document.createElement('span');
+        var sp = pctSaved(e.origSize, e.outSize);
+        if (sp >= 0) {
+          pill.className = 'pill';
+          pill.textContent = fmtPct(sp) + ' 절감';
+        } else {
+          pill.className = 'pill warn';
+          pill.textContent = '원본보다 ' + Math.abs(sp).toFixed(0) + '% 큼';
+        }
+        sizes.appendChild(pill);
+        info.appendChild(sizes);
+      }
+      li.appendChild(info);
+
+      var actions = document.createElement('div');
+      actions.className = 'file-actions';
+      if (e.status === 'done') {
+        var a = document.createElement('a');
+        a.className = 'dl-btn';
+        a.href = e.outUrl;
+        a.download = downloadName(e);
+        a.rel = 'noopener';
+        a.textContent = '다운로드';
+        a.setAttribute('data-download', e.id);
+        actions.appendChild(a);
+      }
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'ghost-btn';
+      rm.setAttribute('data-remove', e.id);
+      rm.textContent = '빼기';
+      actions.appendChild(rm);
+      li.appendChild(actions);
+
+      ul.appendChild(li);
+    });
+
+    $('emptyState').hidden = entries.length > 0;
+    $('clearBtn').hidden = entries.length === 0;
+    $('downloadAllBtn').hidden = !entries.some(function (e) { return e.status === 'done'; });
+  }
+
+  function renderSummary() {
+    var total = entries.length;
+    var done = entries.filter(function (e) { return e.status === 'done'; });
+    var errs = entries.filter(function (e) { return e.status === 'error'; });
+    var busy = entries.filter(function (e) { return e.status === 'pending' || e.status === 'working'; });
+
+    $('fileBadge').textContent = total + '장';
+
+    var origSum = 0, outSum = 0;
+    done.forEach(function (e) { origSum += e.origSize; outSum += e.outSize; });
+
+    var status = $('statusLine');
+    if (total === 0) {
+      status.className = 'status-line idle';
+      status.textContent = '이미지를 추가하면 이곳에 원본과 압축 후 용량·절감률이 표시됩니다.';
+      $('summaryBadge').textContent = '0장';
+      $('summaryBadge').className = 'badge';
+      $('sumOrig').textContent = '—';
+      $('sumOut').textContent = '—';
+      $('sumOrigSub').textContent = '변환된 이미지 없음';
+      $('sumOutSub').textContent = '변환된 이미지 없음';
+      $('saveBanner').hidden = true;
+      return;
+    }
+
+    if (busy.length > 0) {
+      status.className = 'status-line';
+      status.textContent = '처리 중… (' + done.length + ' / ' + total + '장 완료' + (errs.length ? ' · ' + errs.length + '장 오류' : '') + ')';
+    } else if (errs.length > 0 && done.length === 0) {
+      status.className = 'status-line';
+      status.textContent = total + '장 중 ' + errs.length + '장을 변환하지 못했습니다 — 아래 오류 내용을 확인하세요.';
+    } else if (errs.length > 0) {
+      status.className = 'status-line';
+      status.textContent = done.length + '장 변환 완료 · ' + errs.length + '장 오류 — 오류 항목은 다운로드할 수 없습니다.';
+    } else {
+      status.className = 'status-line';
+      status.textContent = done.length + '장 변환 완료 — 원본 ' + fmtBytes(origSum) + ' → ' + fmtBytes(outSum) + ' (' + fmtLabel(settings.format) + (settings.format === 'image/png' ? '' : ' · 품질 ' + settings.quality + '%') + (settings.maxW === 'orig' ? '' : ' · 최대 ' + settings.maxW + 'px') + ')';
+    }
+
+    $('summaryBadge').textContent = done.length + '장 변환' + (errs.length ? ' · ' + errs.length + ' 오류' : '');
+    $('summaryBadge').className = 'badge ' + (errs.length ? 'warn' : (done.length ? 'on' : 'hi'));
+
+    if (done.length === 0) {
+      $('sumOrig').textContent = '—';
+      $('sumOut').textContent = '—';
+      $('sumOrigSub').textContent = '변환된 이미지 없음';
+      $('sumOutSub').textContent = '변환된 이미지 없음';
+      $('saveBanner').hidden = true;
+      return;
+    }
+
+    $('sumOrig').textContent = fmtBytes(origSum);
+    $('sumOut').textContent = fmtBytes(outSum);
+    $('sumOrigSub').textContent = done.length + '장 원본 합계';
+    $('sumOutSub').textContent = '압축 후 합계 · ' + fmtLabel(settings.format) + (settings.format === 'image/png' ? '' : ' · 품질 ' + settings.quality + '%');
+
+    var sp = pctSaved(origSum, outSum);
+    var banner = $('saveBanner');
+    banner.hidden = false;
+    var fill = Math.max(0, Math.min(100, sp));
+    $('saveFill').style.width = fill + '%';
+    var txt = $('saveText');
+    if (sp >= 0) {
+      txt.innerHTML = '<b id="savePct" style="color:#047857">' + sp.toFixed(sp >= 10 ? 0 : 1) + '%</b> 절감 · <span id="saveAmt">' + fmtBytes(origSum - outSum) + '</span> 줄었습니다';
+    } else {
+      txt.innerHTML = '원본보다 <b id="savePct" style="color:#b45309">' + Math.abs(sp).toFixed(0) + '%</b> 커졌습니다 · <span id="saveAmt">+' + fmtBytes(outSum - origSum) + '</span> — 다른 포맷(JPG·WebP)을 권장합니다';
+    }
+  }
+
+  /* ---------- 토스트 ---------- */
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  /* ---------- 이벤트 ---------- */
+  var dropZone = $('dropZone');
+  var fileInput = $('fileInput');
+  var pickBtn = $('pickBtn');
+
+  dropZone.addEventListener('click', function (e) {
+    if (e.target === pickBtn) return;
+    fileInput.click();
+  });
+  pickBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    fileInput.click();
+  });
+  dropZone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  fileInput.addEventListener('change', function () {
+    addFiles(fileInput.files);
+    try { fileInput.value = ''; } catch (e) {}
+  });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    dropZone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.add('over');
+    });
+  });
+  ['dragleave', 'dragend'].forEach(function (ev) {
+    dropZone.addEventListener(ev, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove('over');
+    });
+  });
+  dropZone.addEventListener('drop', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    dropZone.classList.remove('over');
+    var dt = e.dataTransfer;
+    if (dt && dt.files) addFiles(dt.files);
+  });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+
+  document.querySelectorAll('.seg-btn[data-format]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-format');
+      if (next === settings.format) return;
+      settings.format = next;
+      saveSettings();
+      syncSettingsUI();
+      if (entries.length) { showToast(fmtLabel(next) + '로 다시 변환합니다'); scheduleProcess(); }
+    });
+  });
+
+  $('quality').addEventListener('input', function () {
+    settings.quality = Math.max(10, Math.min(95, Math.round(Number($('quality').value) / 5) * 5));
+    $('qualityOut').textContent = settings.quality + '%';
+    saveSettings();
+    syncSettingsUI();
+    if (entries.length) scheduleProcessDebounced();
+  });
+
+  document.querySelectorAll('.chip[data-maxw]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var next = chip.getAttribute('data-maxw');
+      if (next === settings.maxW) return;
+      settings.maxW = next;
+      saveSettings();
+      syncSettingsUI();
+      if (entries.length) scheduleProcess();
+    });
+  });
+
+  $('resetSettingsBtn').addEventListener('click', function () {
+    settings.format = DEFAULT_SETTINGS.format;
+    settings.quality = DEFAULT_SETTINGS.quality;
+    settings.maxW = DEFAULT_SETTINGS.maxW;
+    saveSettings();
+    syncSettingsUI();
+    if (entries.length) scheduleProcess();
+    showToast('변환 설정을 기본값(JPG · 품질 80% · 원본 유지)으로 되돌렸습니다');
+  });
+
+  $('fileList').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute('data-remove')) {
+      removeEntry(t.getAttribute('data-remove'));
+    }
+  });
+
+  $('clearBtn').addEventListener('click', clearAll);
+
+  $('downloadAllBtn').addEventListener('click', function () {
+    var list = entries.filter(function (e) { return e.status === 'done'; });
+    if (!list.length) { showToast('저장할 변환 결과가 없습니다'); return; }
+    list.forEach(function (e, i) {
+      setTimeout(function () { triggerDownload(e); }, i * 180);
+    });
+    showToast(list.length + '장 다운로드를 시작했습니다 — 브라우저가 여러 파일 저장을 묻는다면 허용해 주세요');
+  });
+
+  /* ---------- 시작 ---------- */
+  loadSettings();
+  syncSettingsUI();
+  renderAll();
+})();
+</script>
+</body>
+</html>

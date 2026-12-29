@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>무료 계산기·도구 4종 | 서안의 웹 도구함</title>
+<meta name="description" content="절세계좌 한도, 전세 위험 체크, 월급 실수령액·배분, 이미지 용량 줄이기까지 — 설치 없이 브라우저에서 바로 쓰는 무료 계산기·도구 4종. 입력값은 서버로 전송되지 않습니다.">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="무료 계산기·도구 4종 | 서안의 웹 도구함">
+<meta property="og:description" content="절세계좌 한도, 전세 위험 체크, 월급 실수령액·배분, 이미지 용량 줄이기 — 설치 없이 브라우저에서 바로.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#f4f6fb;
+    --card:#ffffff;
+    --ink:#0f172a;
+    --muted:#586274;
+    --line:#e0e6f0;
+    --brand:#1d4ed8;
+    --navy:#0b1a3a;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
+    background:linear-gradient(180deg,#eef2fb 0%,#f6f8fc 42%,#f4f6fb 100%);
+    color:var(--ink);
+    line-height:1.55;
+    letter-spacing:-.01em;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:40px 20px 56px}
+  header{padding:12px 0 28px}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:700;color:var(--brand);background:#e3ebff;border:1px solid #c9d8ff;border-radius:999px;padding:5px 12px;margin-bottom:14px}
+  h1{margin:0 0 10px;font-size:clamp(26px,5vw,38px);line-height:1.25;letter-spacing:-.03em;color:var(--navy)}
+  .lead{margin:0;font-size:16px;color:var(--muted);max-width:640px}
+  .note{margin-top:14px;font-size:13px;color:#047857;background:#e8f7f0;border:1px solid #a9dfc7;border-radius:10px;padding:8px 12px;display:inline-block;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:26px}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  a.card{
+    display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 20px;
+    box-shadow:0 6px 20px rgba(15,23,42,.05);
+    transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  a.card:hover,a.card:focus-visible{transform:translateY(-2px);border-color:#b8c8ec;box-shadow:0 12px 28px rgba(15,23,42,.10);outline:none}
+  .icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#eef3ff;border:1px solid #d6e2ff}
+  .card h2{margin:4px 0 0;font-size:19px;letter-spacing:-.02em;color:var(--navy)}
+  .card p{margin:0;font-size:14.5px;color:var(--muted);flex:1}
+  .go{font-size:14px;font-weight:800;color:var(--brand);margin-top:6px}
+  .go::after{content:" →"}
+  .c1 .icon{background:#e8f0ff}
+  .c2 .icon{background:#e6f6f3}
+  .c3 .icon{background:#eef0ff}
+  .c4 .icon{background:#f3ecff}
+  footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:#778196}
+  footer strong{color:#475569}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">서안의 무료 웹 도구함</span>
+    <h1>계산기·체크리스트·유틸 4종</h1>
+    <p class="lead">설치도 회원가입도 없이 브라우저에서 바로 쓰는 무료 도구입니다. 필요한 것을 눌러 바로 시작하세요.</p>
+    <span class="note">입력값은 서버로 전송되지 않고 내 브라우저에만 저장됩니다</span>
+  </header>
+
+  <main class="grid">
+    <a class="card c1" href="./tax-limit/">
+      <div class="icon" aria-hidden="true">💰</div>
+      <h2>절세계좌 남은 한도 계산기</h2>
+      <p>연금저축·IRP·ISA 납입액을 넣으면 남은 한도, 예상 세액공제 환급액, 최적 추가 배분을 2026~2027 세법 기준으로 계산합니다.</p>
+      <span class="go">계산하기</span>
+    </a>
+
+    <a class="card c2" href="./jeonse-check/">
+      <div class="icon" aria-hidden="true">🏠</div>
+      <h2>전세 계약 전 위험 체크</h2>
+      <p>매매가·보증금·선순위 근저당으로 전세가율·부담률·HUG 3조건을 계산하고, 계약 전 필수 체크리스트 12항목으로 안전 점수를 확인합니다.</p>
+      <span class="go">점검하기</span>
+    </a>
+
+    <a class="card c3" href="./salary-split/">
+      <div class="icon" aria-hidden="true">📊</div>
+      <h2>월급 실수령액 &amp; 배분 계산기</h2>
+      <p>연봉·월급(세전)과 비과세 식대를 입력하면 4대보험·간이세액 근사로 실수령액을 계산하고, 저축·투자·고정비·자유소비로 자동 배분합니다.</p>
+      <span class="go">계산하기</span>
+    </a>
+
+    <a class="card c4" href="./image-shrink/">
+      <div class="icon" aria-hidden="true">🖼️</div>
+      <h2>이미지 용량 줄이기·변환기</h2>
+      <p>이미지를 끌어다 놓으면 서버 업로드 없이 브라우저 Canvas만으로 JPG·WebP·PNG로 압축·변환하고 절감률을 비교합니다.</p>
+      <span class="go">줄이기</span>
+    </a>
+  </main>
+
+  <footer>
+    <strong>안내</strong> · 모든 도구는 참고용이며 법적·재무적 조언이 아닙니다. 입력한 정보는 서버로 보내지 않고 브라우저(localStorage)에만 보관됩니다.<br>
+    © 2026 서안
+  </footer>
+</div>
+</body>
+</html>
